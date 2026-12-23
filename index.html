@@ -10,7 +10,7 @@
 a{color:var(--p);text-decoration:none}h1,h2,h3{margin:0 0 10px;line-height:1.25}img{max-width:100%}
 header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;padding:10px 16px;flex-wrap:wrap}
 .logo{font-weight:800;color:var(--ink)}.logo small{display:block;font-weight:400;font-size:11px}
-header form{flex:1;min-width:170px}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--tint);font:inherit;color:inherit}
+header form{flex:1;min-width:220px;display:flex;gap:6px}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--tint);font:inherit;color:inherit}
 label{display:block;margin:0 0 10px;font-weight:600;font-size:13px}label input,label select,label textarea{margin-top:4px;font-weight:400}
 button,.btn{display:inline-block;padding:10px 14px;border:1px solid var(--p);border-radius:6px;background:var(--p);color:#fff;font:600 14px inherit;font-family:inherit;cursor:pointer;text-align:center}
 .alt{background:#fff;color:var(--p)}.red{background:#fff;color:var(--bad);border-color:var(--bad)}button:disabled{opacity:.45;cursor:default}
@@ -83,15 +83,16 @@ function chrome_(){
   const n=cart.reduce((a,i)=>a+i.quantity,0),admin=session&&session.role==='admin';
   $('#head').innerHTML=`<button class="alt" data-a="menu" aria-label="menu">☰</button>
   <a class="logo" href="#/">NEW MOBILES<small>${T('Kuwait City','مدينة الكويت')}</small></a>
-  <form data-f="search"><input name="q" type="search" placeholder="${T('Search mobiles and accessories','ابحث عن الهواتف والإكسسوارات')}"></form>
+  <form data-f="search"><input name="q" type="search" placeholder="${T('Search mobiles and accessories','ابحث عن الهواتف والإكسسوارات')}" style="flex:1"><button>${T('Search','بحث')}</button></form>
   <button class="alt" data-a="lang">${lang==='ar'?'English':'العربية'}</button>
   <a class="btn alt" href="#/${admin?'admin':session?'account':'login'}">${admin?T('Dashboard','لوحة التحكم'):session?T('My Account','حسابي'):T('Login','تسجيل الدخول')}</a>
   ${admin?'':`<a class="btn" href="#/cart">${T('Cart','السلة')} (${n})</a>`}`;
-  const brands=[...new Set(C().products.filter(p=>p.Category==='Mobiles').map(p=>p.Brand).concat(C().brands))].filter(Boolean);
+  const P=C().products,brands=[...new Set(P.filter(p=>p.Category==='Mobiles').map(p=>p.Brand).concat(C().brands.filter(b=>!P.some(p=>p.Brand===b))))].filter(Boolean);
   $('#drawer').innerHTML=`<div class="row between"><h3>${T('Categories','الفئات')}</h3><button class="alt" data-a="menu">✕</button></div>
   ${C().categories.map(c=>c==='Mobiles'?`<a href="#/shop?c=Mobiles">${L(c)}</a><div class="sub">${brands.map(b=>`<a href="#/shop?c=Mobiles&b=${q(b)}">${esc(b)}</a>`).join('')}</div>`:`<a href="#/shop?c=${q(c)}">${esc(L(c))}</a>`).join('')}
   <a href="#/shop">${T('All products','كل المنتجات')}</a><a href="#/contact">${T('Contact and policies','اتصل بنا والسياسات')}</a>`;
-  $('#foot').innerHTML=`<b>NEW MOBILES</b> · ${T('Kuwait City','مدينة الكويت')}<br><a href="#/shop">${T('Shop','المتجر')}</a><a href="#/contact">${T('Contact and policies','اتصل بنا والسياسات')}</a>`;
+  const S=C().settings;
+  $('#foot').innerHTML=`<b>NEW MOBILES</b> · ${T('Kuwait City','مدينة الكويت')}<br>${[S.ShopAddress,S.ContactNumber,S.WhatsApp&&'WhatsApp '+S.WhatsApp,S.SupportEmail,S.OpeningHours].filter(Boolean).map(esc).join(' · ')}<br><a href="#/shop">${T('Shop','المتجر')}</a><a href="#/contact">${T('Contact and policies','اتصل بنا والسياسات')}</a>`;
 }
 
 /* views */
@@ -102,8 +103,8 @@ const card=p=>`<div class="card"><a href="#/product?id=${q(p.ProductID)}"><div c
 const grid=list=>list.length?`<div class="grid">${list.map(card).join('')}</div>`:`<div class="card">${cat?T('No products to show yet.','لا توجد منتجات بعد.'):T('Loading...','جارٍ التحميل...')}</div>`;
 
 const V={};
-V['']=()=>{const P=C().products,sec=(t,k)=>{const l=P.filter(p=>p[k]==='Yes');return l.length?`<section><h2>${t}</h2>${grid(l)}</section>`:''};
-return `${isDemo()?`<p class="card">${T('Sample products are shown until your own products load.','تظهر منتجات تجريبية حتى يتم تحميل منتجاتك.')}</p>`:''}<section class="hero"><div><h1>${T('Find Your Next Smartphone','اعثر على هاتفك القادم')}</h1><p>${T('The latest smartphones and accessories. Home delivery or shop pickup in Kuwait.','أحدث الهواتف والإكسسوارات. توصيل للمنزل أو استلام من المحل في الكويت.')}</p><a class="btn" href="#/shop?c=Mobiles">${T('Shop Mobiles','تسوق الهواتف')}</a> <a class="btn alt" href="#/shop">${T('All Products','كل المنتجات')}</a></div><img src="${HERO}" alt=""></section>
+V['']=()=>{const P=C().products,seen=new Set(),sec=(t,k)=>{const l=P.filter(p=>p[k]==='Yes'&&!seen.has(p.ProductID));l.forEach(p=>seen.add(p.ProductID));return l.length?`<section><h2>${t}</h2>${grid(l)}</section>`:''};
+return `${isDemo()?`<p class="card">${cat?T('These are sample products. New products are coming soon.','هذه منتجات تجريبية. منتجات جديدة قريباً.'):T('Loading products...','جارٍ تحميل المنتجات...')}</p>`:''}<section class="hero"><div><h1>${T('Find Your Next Smartphone','اعثر على هاتفك القادم')}</h1><p>${T('The latest smartphones and accessories. Home delivery or shop pickup in Kuwait.','أحدث الهواتف والإكسسوارات. توصيل للمنزل أو استلام من المحل في الكويت.')}</p><a class="btn" href="#/shop?c=Mobiles">${T('Shop Mobiles','تسوق الهواتف')}</a> <a class="btn alt" href="#/shop">${T('All Products','كل المنتجات')}</a></div><img src="${HERO}" alt=""></section>
 <section><h2>${T('Shop by Category','تسوق حسب الفئة')}</h2><div class="tiles">${C().categories.map(c=>`<a href="#/shop?c=${q(c)}">${esc(L(c))}</a>`).join('')}</div></section>
 <section><h2>${T('Shop by Brand','تسوق حسب العلامة')}</h2><div class="tiles">${C().brands.map(b=>`<a href="#/shop?b=${q(b)}">${esc(b)}</a>`).join('')}</div></section>
 ${sec(T('Best Sellers','الأكثر مبيعاً'),'BestSeller')}${sec(T('Special Offers','عروض خاصة'),'SpecialOffer')}${sec(T('Latest Arrivals','وصل حديثاً'),'LatestArrival')}
@@ -112,16 +113,24 @@ ${P.some(p=>p.BestSeller==='Yes'||p.SpecialOffer==='Yes'||p.LatestArrival==='Yes
 
 V.shop=a=>{const s=(a.get('q')||'').toLowerCase(),c=a.get('c'),b=a.get('b'),sort=a.get('sort')||'';
 let l=C().products.filter(p=>(!c||p.Category===c)&&(!b||p.Brand===b)&&(!s||[p.Name,p.Brand,p.Model,p.Storage,p.Category].join(' ').toLowerCase().includes(s)));
+const F=k=>a.get(k)||'',base=C().products.filter(p=>(!c||p.Category===c)&&(!b||p.Brand===b));
+l=l.filter(p=>(!F('min')||price(p)>=+F('min'))&&(!F('max')||price(p)<=+F('max'))&&(!F('st')||p.Storage===F('st'))&&(!F('col')||p.Color===F('col'))&&(!F('in')||+p.Stock>0));
+const pick=(n,label,key)=>`<label>${label}<select name="${n}"><option value="">${T('Any','الكل')}</option>${[...new Set(base.map(p=>p[key]).filter(Boolean))].map(v=>`<option ${v===F(n)?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+const filters=`<form data-f="filter" class="card row" style="margin-bottom:14px;align-items:end"><label style="width:120px">${T('Min price','أقل سعر')}<input name="min" type="number" min="0" step="0.001" value="${esc(F('min'))}"></label><label style="width:120px">${T('Max price','أعلى سعر')}<input name="max" type="number" min="0" step="0.001" value="${esc(F('max'))}"></label><div style="width:170px">${pick('st',T('Storage','السعة'),'Storage')}</div><div style="width:190px">${pick('col',T('Colour','اللون'),'Color')}</div><label><input type="checkbox" name="in" style="width:auto" ${F('in')?'checked':''}> ${T('In stock only','المتوفر فقط')}</label><button style="margin-bottom:10px">${T('Apply','تطبيق')}</button></form>`;
 if(sort)l=[...l].sort((x,y)=>(price(x)-price(y))*(sort==='low'?1:-1));
 const link=o=>{const u=new URLSearchParams(a);for(const k in o)o[k]?u.set(k,o[k]):u.delete(k);return '#/shop?'+u};
 return `<h1>${esc(c?L(c):T('All Products','كل المنتجات'))}${b?' · '+esc(b):''}</h1><div class="row" style="margin-bottom:12px"><a class="btn ${b?'alt':''}" href="${link({b:''})}">${T('All Brands','كل العلامات')}</a>${C().brands.map(x=>`<a class="btn ${x===b?'':'alt'}" href="${link({b:x})}">${esc(x)}</a>`).join('')}</div>
-<div class="row" style="margin-bottom:14px">${T('Sort by price:','ترتيب حسب السعر:')}<a href="${link({sort:'low'})}">${T('Low to high','من الأقل')}</a><a href="${link({sort:'high'})}">${T('High to low','من الأعلى')}</a></div>${grid(l)}`};
+${filters}<div class="row" style="margin-bottom:14px">${T('Sort by price:','ترتيب حسب السعر:')}<a href="${link({sort:'low'})}">${T('Low to high','من الأقل')}</a><a href="${link({sort:'high'})}">${T('High to low','من الأعلى')}</a></div>${grid(l)}`};
 
 V.product=a=>{const p=prod(a.get('id'));if(!p)return grid([]);const l=imgs(p),off=Number(p.Stock)<1?'disabled':'';
+const P=C().products,same=P.filter(x=>x.Name===p.Name),st=C().settings;
+const choices=same.length>1?`<p><b>${T('Choose colour / storage','اختر اللون / السعة')}</b></p><div class="row" style="margin-bottom:10px">${same.map(x=>`<a class="btn ${x.ProductID===p.ProductID?'':'alt'}" href="#/product?id=${q(x.ProductID)}">${esc([x.Color,x.Storage].filter(Boolean).join(' / ')||x.ProductID)}</a>`).join('')}</div>`:'';
+const rel=P.filter(x=>x.Name!==p.Name&&(x.Brand===p.Brand||x.Category===p.Category)).slice(0,4);
+const info=`<div class="two" style="margin-top:18px"><div class="card"><h3>${T('Delivery and pickup','التوصيل والاستلام')}</h3><p>${T('Home delivery fee','رسوم التوصيل')}: ${kwd(st.DeliveryFee||2)}<br>${T('Shop pickup is free.','الاستلام من المحل مجاني.')}</p><p style="white-space:pre-line">${esc(st.PolicyDelivery)}</p></div><div class="card"><h3>${T('Warranty','الضمان')}</h3><p style="white-space:pre-line">${esc(st.PolicyWarranty||T('Please contact the shop for warranty details.','يرجى التواصل مع المحل لمعرفة الضمان.'))}</p></div></div>${rel.length?`<section style="margin-top:24px"><h2>${T('Related products','منتجات مشابهة')}</h2>${grid(rel)}</section>`:''}`;
 return `<div class="two"><div><div class="pimg" id="big">${pic(p)}</div><div class="row" style="margin-top:8px">${l.length>1?l.map(u=>`<img src="${esc(u)}" data-a="thumb" style="width:70px;height:70px;object-fit:contain;border:1px solid var(--line);cursor:pointer" alt="">`).join(''):''}</div></div>
-<div>${stockTag(p)}<h1 style="margin-top:8px">${esc(p.Name)}</h1><p>${esc([p.Brand,p.Model,p.Color,p.Storage,p.OS].filter(Boolean).join(' · '))}</p>${priceHtml(p)}<p style="white-space:pre-line">${esc(p.Description)}</p>
+<div>${stockTag(p)}<h1 style="margin-top:8px">${esc(p.Name)}</h1><p>${esc([p.Brand,p.Model,p.Color,p.Storage,p.OS].filter(Boolean).join(' · '))}</p>${priceHtml(p)}<p style="white-space:pre-line">${esc(p.Description)}</p>${choices}
 <div class="row"><button data-a="add" data-id="${esc(p.ProductID)}" ${off}>${T('Add to Cart','أضف إلى السلة')}</button><button class="alt" data-a="buy" data-id="${esc(p.ProductID)}" ${off}>${T('Buy Now','اشتر الآن')}</button></div></div></div>
-${p.Specifications?`<div class="card" style="margin-top:18px"><h2>${T('Specifications','المواصفات')}</h2><p style="white-space:pre-line">${esc(p.Specifications)}</p></div>`:''}`};
+${p.Specifications?`<div class="card" style="margin-top:18px"><h2>${T('Specifications','المواصفات')}</h2><p style="white-space:pre-line">${esc(p.Specifications)}</p></div>`:''}${info}`};
 
 const totals=fee=>{let full=0,net=0;cart.forEach(i=>{const p=prod(i.productId);if(p){full+=p.Price*i.quantity;net+=price(p)*i.quantity}});
 return `<div class="row between"><span>${T('Subtotal','المجموع الفرعي')}</span><span>${kwd(full)}</span></div><div class="row between"><span>${T('Discount','الخصم')}</span><span>-${kwd(full-net)}</span></div><div class="row between"><span>${T('Delivery fee','رسوم التوصيل')}</span><span>${kwd(fee)}</span></div><div class="row between price"><span>${T('Total','الإجمالي')}</span><span>${kwd(net+fee)}</span></div>`};
@@ -154,7 +163,7 @@ return `<div class="row between"><h1>${T('My Account','حسابي')}</h1><button
 <form data-f="password" class="card"><h3>${T('Change Password','تغيير كلمة المرور')}</h3>${field('oldPassword',T('Current password','كلمة المرور الحالية'),'password')}${field('newPassword',T('New password','كلمة المرور الجديدة'),'password','','required minlength="8"')}<button>${T('Update','تحديث')}</button></form></div>`};
 
 const POL=[['PolicyPrivacy','Privacy Policy','سياسة الخصوصية'],['PolicyTerms','Terms and Conditions','الشروط والأحكام'],['PolicyDelivery','Delivery Policy','سياسة التوصيل'],['PolicyReturns','Return and Refund Policy','سياسة الإرجاع والاسترداد'],['PolicyWarranty','Warranty Policy','سياسة الضمان']];
-const INFO=[['ContactNumber','Phone','الهاتف'],['WhatsApp','WhatsApp','واتساب'],['SupportEmail','Email','البريد'],['OpeningHours','Opening hours','ساعات العمل']];
+const INFO=[['ShopAddress','Street address','العنوان'],['ContactNumber','Phone','الهاتف'],['WhatsApp','WhatsApp','واتساب'],['SupportEmail','Email','البريد'],['OpeningHours','Opening hours','ساعات العمل']];
 V.contact=()=>{const s=C().settings;return `<div class="two"><div class="card"><h1>${T('Contact Us','اتصل بنا')}</h1><p>${T('Kuwait City','مدينة الكويت')}</p>${INFO.filter(i=>s[i[0]]).map(i=>`<p><b>${T(i[1],i[2])}:</b> ${esc(s[i[0]])}</p>`).join('')}</div>
 <form data-f="message" class="card">${field('name',T('Name','الاسم'))}${field('contact',T('Mobile or email','الهاتف أو البريد'))}<label>${T('Message','الرسالة')}<textarea name="message" rows="4" required></textarea></label><button>${T('Send','إرسال')}</button></form></div>
 ${POL.map(p=>`<details class="card" style="margin-top:8px"><summary><b>${T(p[1],p[2])}</b></summary><p style="white-space:pre-line">${esc(s[p[0]]||T('Please contact the shop for details.','يرجى التواصل مع المحل للتفاصيل.'))}</p></details>`).join('')}`};
@@ -191,7 +200,9 @@ let turn=0;
 async function render(){
   const [path,query]=location.hash.replace(/^#\/?/,'').split('?'),my=++turn;
   $('#drawer').hidden=true;
-  try{const html=await (V[path]||V[''])(new URLSearchParams(query||''));if(my===turn){$('#app').innerHTML=html}}catch(e){console.error(e)}
+  try{const html=await (V[path]||V[''])(new URLSearchParams(query||''));if(my===turn){$('#app').innerHTML=html;const a=new URLSearchParams(query||''),p=path==='product'&&prod(a.get('id')),n=p?p.Name:path==='shop'?(a.get('b')||a.get('c')||'All Products'):path==='contact'?'Contact':'';
+    document.title=(n?n+' | ':'')+'New Mobiles | Kuwait City';let m=$('meta[name=description]');if(!m){m=document.createElement('meta');m.name='description';document.head.appendChild(m)}
+    m.content=p?`${p.Name} - ${price(p).toFixed(3)} KWD at New Mobiles, Kuwait City.`:'Mobiles and accessories at New Mobiles, Kuwait City. Home delivery or shop pickup.'}}catch(e){console.error(e)}
 }
 window.addEventListener('hashchange',()=>{editing=null;scrollTo(0,0);render()});
 
@@ -230,6 +241,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,kind=f.dataset.f,d=Object.fromEntries(new FormData(f));
   if(kind==='search'){location.hash='#/shop?q='+q(d.q);return}
+  if(kind==='filter'){const u=new URLSearchParams(location.hash.split('?')[1]||'');['min','max','st','col','in'].forEach(k=>d[k]?u.set(k,d[k]):u.delete(k));location.hash='#/shop?'+u;return}
   const btn=f.querySelector('button:not([type])');if(btn)btn.disabled=true;
   try{
     if(kind==='login'||kind==='register'){const r=await api(kind,d);setSession({token:r.token,role:r.role});const to=r.role==='admin'?'#/admin':back||'#/';back='';location.hash=to}
